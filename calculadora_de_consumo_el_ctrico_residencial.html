@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- Etiqueta esencial para que el diseño sea responsivo en celulares y tablets -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Consumo Eléctrico Residencial | Ing. de la Energía</title>
+    <!-- Fuente moderna 'Inter' de Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Librería Chart.js vía CDN para el gráfico de anillo (Doughnut) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* ==========================================================================
+           1. VARIABLES CSS (PALETA MODERNA Y LUMINOSA: ÍNDIGO VIOLETA Y VERDE MENTA)
+           ========================================================================== */
+        :root {
+            --primary-dark: #3730a3;      /* Índigo vibrante (reemplaza al azul oscuro) */
+            --secondary-dark: #4f46e5;    /* Violeta/Índigo medio luminoso */
+            --emerald-main: #0d9488;      /* Verde Teal moderno (color principal) */
+            --emerald-dark: #0f766e;      /* Teal profundo para hover */
+            --emerald-light: #ccfbf1;     /* Teal suave para fondos */
+            --blue-accent: #7c3aed;       /* Púrpura vibrante para botones secundarios */
+            --blue-accent-hover: #6d28d9;
+            --bg-body: #f4f4f6;           /* Gris perla muy suave para el fondo */
+            --bg-card: #ffffff;           /* Blanco puro para tarjetas */
+            --text-main: #27272a;         /* Gris carbón suave para lectura cómoda */
+            --text-muted: #71717a;        /* Gris medio para subtítulos */
+            --border-color: #e4e4e7;      /* Bordes sutiles */
+            --danger: #e11d48;            /* Carmesí moderno para alertas y eliminar */
+            --danger-hover: #be123c;
+            --warning: #d97706;           /* Ámbar para alertas medias */
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 12px -2px rgba(79, 70, 229, 0.08);
+            --radius: 12px;               /* Bordes redondeados consistentes */
+        }
+
+        /* ==========================================================================
+           2. RESET Y ESTILOS GENERALES
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding-bottom: 3rem;
+        }
+
+        /* ==========================================================================
+           3. ENCABEZADO (HEADER)
+           ========================================================================== */
+        header {
+            background: linear-gradient(135deg, #4338ca 0%, #7c3aed 100%);
+            color: white;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            border-bottom: 4px solid #2dd4bf;
+            box-shadow: var(--shadow-md);
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        header p {
+            color: #e0e7ff;
+            font-size: 0.95rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .badge-carrera {
+            display: inline-block;
+            background-color: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* ==========================================================================
+           4. CONTENEDOR PRINCIPAL Y GRID RESPONSIVO
+           ========================================================================== */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        /* En pantallas grandes (Desktop), dividimos en 2 columnas: Formulario a la izq, Resultados a la der */
+        @media (min-width: 992px) {
+            .container {
+                grid-template-columns: 380px 1fr;
+                align-items: start;
+            }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid #e2e8f0;
+        }
+
+        .card-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--bg-body);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* ==========================================================================
+           5. FORMULARIO E INPUTS
+           ========================================================================== */
+        .form-group {
+            margin-bottom: 1.1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+            color: var(--secondary-dark);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            background-color: #fff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--emerald-main);
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18);
+        }
+
+        .help-text {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Caja de alerta para errores de validación (Reemplaza a alert()) */
+        .error-box {
+            background-color: #fef2f2;
+            border-left: 4px solid var(--danger);
+            color: #991b1b;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            display: none; /* Oculto por defecto */
+        }
+
+        .btn-primary {
+            width: 100%;
+            background-color: var(--emerald-main);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--emerald-dark);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        /* Barra de herramientas rápida (Casa Ejemplo, CSV, Limpiar) */
+        .toolbar-acciones {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn-tool {
+            flex: 1 1 auto;
+            padding: 0.6rem 0.85rem;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            font-family: inherit;
+        }
+
+        .btn-ejemplo {
+            background-color: #eef2ff;
+            color: var(--blue-accent);
+            border-color: #c7d2fe;
+        }
+        .btn-ejemplo:hover {
+            background-color: var(--blue-accent);
+            color: white;
+        }
+
+        .btn-csv {
+            background-color: var(--primary-dark);
+            color: white;
+        }
+        .btn-csv:hover {
+            background-color: var(--secondary-dark);
+        }
+
+        .btn-limpiar {
+            background-color: #fee2e2;
+            color: var(--danger);
+            border-color: #fecaca;
+        }
+        .btn-limpiar:hover {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        /* Sección de configuración de tarifa */
+        .tarifa-box {
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 2px dashed var(--border-color);
+        }
+
+        /* ==========================================================================
+           6. PANEL DE RESULTADOS (TARJETAS KPI)
+           ========================================================================== */
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid var(--emerald-main);
+        }
+
+        .kpi-card.cost {
+            border-top-color: #7c3aed;
+        }
+
+        .kpi-card.co2 {
+            border-top-color: #ec4899; /* Rosa magenta vibrante para huella de carbono */
+        }
+
+        .kpi-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin: 0.35rem 0;
+        }
+
+        .kpi-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        /* ==========================================================================
+           7.5 MÓDULO DE DIMENSIONAMIENTO SOLAR FOTOVOLTAICO (TONOS TERRACOTA / NARANJA SOLAR)
+           ========================================================================== */
+        .solar-card {
+            background: linear-gradient(145deg, #fff7ed 0%, #ffedd5 100%);
+            border: 1px solid #fdba74;
+            border-top: 4px solid #f97316;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .solar-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #9a3412;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #fed7aa;
+        }
+
+        .diagnostico-box h3 {
+            font-size: 1.05rem;
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .diagnostico-box p {
+            font-size: 0.9rem;
+        }
+
+        /* Estados dinámicos aplicados por JavaScript */
+        .diag-verde {
+            background-color: #d1fae5;
+            border-left-color: #10b981;
+            color: #064e3b;
+        }
+
+        .diag-amarillo {
+            background-color: #fef3c7;
+            border-left-color: #f59e0b;
+            color: #78350f;
+        }
+
+        .diag-rojo {
+            background-color: #fee2e2;
+            border-left-color: #ef4444;
+            color: #7f1d1d;
+        }
+
+        /* ==========================================================================
+           7.5 MÓDULO DE DIMENSIONAMIENTO SOLAR FOTOVOLTAICO (TONOS ÁMBAR/DORADO)
+           ========================================================================== */
+        .solar-card {
+            background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 100%);
+            border: 1px solid #fcd34d;
+            border-top: 4px solid #f59e0b;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .solar-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #92400e;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #fde68a;
+        }
+
+        .solar-controls {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (min-width: 640px) {
+            .solar-controls {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .solar-controls label {
+            color: #7c2d12;
+        }
+
+        .solar-controls select {
+            border-color: #fb923c;
+            background-color: #ffffff;
+        }
+
+        .solar-controls select:focus {
+            border-color: #ea580c;
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25);
+        }
+
+        .solar-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .solar-kpi {
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 1rem;
+            border: 1px solid #fed7aa;
+            border-left: 4px solid #f97316;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .solar-kpi-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: #c2410c;
+            letter-spacing: 0.03em;
+        }
+
+        .solar-kpi-value {
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: #7c2d12;
+            margin: 0.25rem 0;
+        }
+
+        .solar-kpi-sub {
+            font-size: 0.75rem;
+            color: #9a3412;
+        }
+
+        .solar-note {
+            background-color: rgba(255, 255, 255, 0.8);
+            border-left: 3px solid #ea580c;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            color: #7c2d12;
+            line-height: 1.5;
+        }
+
+        /* ==========================================================================
+           8. VISUALIZACIÓN DE DISTRIBUCIÓN (BARRA CSS + GRÁFICO CHART.JS)
+           ========================================================================== */
+        .visualizacion-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        /* En pantallas medianas/grandes, ponemos la barra a la izquierda y el gráfico Doughnut a la derecha */
+        @media (min-width: 768px) {
+            .visualizacion-grid {
+                grid-template-columns: 1.2fr 1fr;
+            }
+        }
+
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 260px;
+            height: 240px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 24px;
+            background-color: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            display: flex;
+            margin: 1rem 0;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .progress-segment {
+            height: 100%;
+            transition: width 0.4s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 700;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .legend-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-top: 0.5rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.78rem;
+            color: var(--text-main);
+            background: #f8fafc;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .legend-color {
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+        }
+
+        /* ==========================================================================
+           9. TABLA DINÁMICA RESPONSIVA
+           ========================================================================== */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto; /* Permite scroll horizontal solo en la tabla si la pantalla es muy pequeña */
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background-color: #4f46e5;
+            color: white;
+            font-weight: 600;
+            padding: 0.85rem 0.75rem;
+            white-space: nowrap;
+        }
+
+        th:first-child { border-top-left-radius: 8px; }
+        th:last-child { border-top-right-radius: 8px; }
+
+        td {
+            padding: 0.85rem 0.75rem;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .btn-delete {
+            background-color: #fee2e2;
+            color: var(--danger);
+            border: 1px solid #fecaca;
+            padding: 0.4rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-delete:hover {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .table-header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--bg-body);
+        }
+
+        .table-header-actions .card-title {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ENCABEZADO DEL PROYECTO -->
+    <header>
+        <span class="badge-carrera">ingenieria de la energia-proyecto</span>
+        <h1>
+            <!-- Icono SVG de rayo/energía -->
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            Calculadora de Consumo Eléctrico Residencial
+        </h1>
+        <p>Herramienta de auditoría energética domiciliaria para el cálculo de demanda mensual (kWh), impacto económico (S/) y huella de carbono (kg CO₂).</p>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="container">
+        
+        <!-- COLUMNA IZQUIERDA: FORMULARIO DE INGRESO Y PARÁMETROS -->
+        <section class="card">
+            <h2 class="card-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line>
+                </svg>
+                Agregar Carga Eléctrica
+            </h2>
+
+            <!-- Contenedor para mensajes de error de validación -->
+            <div id="mensajeError" class="error-box"></div>
+
+            <form id="formElectrodomestico">
+                <!-- Selección de electrodoméstico -->
+                <div class="form-group">
+                    <label for="selectEquipo">Electrodoméstico / Carga:</label>
+                    <select id="selectEquipo" required>
+                        <option value="" disabled selected>-- Seleccione un equipo --</option>
+                        <option value="Foco LED" data-watts="10">Foco LED (10 W)</option>
+                        <option value="Televisor" data-watts="120">Televisor LED/Smart TV (120 W)</option>
+                        <option value="Laptop" data-watts="65">Laptop / Computadora portátil (65 W)</option>
+                        <option value="Refrigeradora" data-watts="150">Refrigeradora doméstica (150 W)</option>
+                        <option value="Lavadora" data-watts="500">Lavadora automática (500 W)</option>
+                        <option value="Microondas" data-watts="1100">Horno Microondas (1100 W)</option>
+                        <option value="Terma eléctrica" data-watts="1500">Terma eléctrica / Ducha (1500 W)</option>
+                        <option value="Plancha" data-watts="1000">Plancha eléctrica (1000 W)</option>
+                        <option value="Otro equipo" data-watts="">Otro (Ingresar potencia manual)</option>
+                    </select>
+                </div>
+
+                <!-- Potencia nominal en Watts (Editable) -->
+                <div class="form-group">
+                    <label for="inputPotencia">Potencia Nominal (Watts - W):</label>
+                    <input type="number" id="inputPotencia" min="1" step="any" placeholder="Ej. 100" required>
+                    <p class="help-text">Se autocompleta según estándar, pero puedes editarlo.</p>
+                </div>
+
+                <!-- Cantidad de equipos -->
+                <div class="form-group">
+                    <label for="inputCantidad">Cantidad de equipos iguales:</label>
+                    <input type="number" id="inputCantidad" min="1" step="1" value="1" required>
+                </div>
+
+                <!-- Horas de uso al día -->
+                <div class="form-group">
+                    <label for="inputHoras">Horas de uso diario (h/día):</label>
+                    <input type="number" id="inputHoras" min="0.1" max="24" step="any" placeholder="Ej. 4.5" required>
+                    <p class="help-text">Valor permitido: mayor a 0 y máximo 24 horas.</p>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <span>+ Agregar equipo a la matriz</span>
+                </button>
+            </form>
+
+            <!-- Botones de demostración y gestión rápida -->
+            <div class="toolbar-acciones">
+                <button type="button" id="btnCasaEjemplo" class="btn-tool btn-ejemplo" title="Cargar 5 equipos típicos de un hogar en Perú">
+                    🏠 Cargar Casa Ejemplo
+                </button>
+                <button type="button" id="btnLimpiarTodo" class="btn-tool btn-limpiar" title="Eliminar todos los equipos guardados">
+                    🗑️ Limpiar todo
+                </button>
+            </div>
+
+            <!-- Configuración de Tarifa Eléctrica -->
+            <div class="tarifa-box">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="inputTarifa">Tarifa Eléctrica Referencial (S/ por kWh):</label>
+                    <input type="number" id="inputTarifa" min="0.01" step="0.01" value="0.75">
+                    <p class="help-text">Tarifa BT5B residencial promedio en Perú (~S/ 0.75/kWh).</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: RESULTADOS, DIAGNÓSTICO, GRÁFICO Y TABLA -->
+        <div class="right-column">
+            
+            <!-- 1. TARJETAS DE RESUMEN (KPIs) -->
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Consumo Total Mensual</div>
+                    <div class="kpi-value" id="totalKwh">0.00 kWh</div>
+                    <div class="kpi-sub">Proyección a 30 días calendario</div>
+                </div>
+
+                <div class="kpi-card cost">
+                    <div class="kpi-title">Pago Estimado del Recibo</div>
+                    <div class="kpi-value" id="totalSoles">S/ 0.00</div>
+                    <div class="kpi-sub">Incluye energía activa (sin cargos fijos)</div>
+                </div>
+
+                <div class="kpi-card co2">
+                    <div class="kpi-title">Huella de Carbono Estimada</div>
+                    <div class="kpi-value" id="totalCo2">0.00 kg</div>
+                    <div class="kpi-sub">Factor SEIN Perú: ~0.45 kg CO₂/kWh</div>
+                </div>
+            </section>
+
+            <!-- 2. CUADRO DE DIAGNÓSTICO DINÁMICO -->
+            <section id="cuadroDiagnostico" class="diagnostico-box diag-verde">
+                <h3 id="diagTitulo">🟢 Nivel de Consumo: Eficiente / Sin Carga</h3>
+                <p id="diagMensaje">Agrega electrodomésticos en el panel izquierdo para iniciar el diagnóstico energético de la vivienda.</p>
+            </section>
+
+            <!-- 2.5 SIMULADOR DE DIMENSIONAMIENTO SOLAR FOTOVOLTAICO -->
+            <section class="solar-card">
+                <h2 class="solar-header">
+                    <!-- Icono SVG de Sol -->
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    Simulador de Dimensionamiento Solar Fotovoltaico
+                </h2>
+
+                <!-- Selectores de Zona Geográfica (HSP) y Potencia Comercial del Panel -->
+                <div class="solar-controls">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="selectZonaSolar">Zona Geográfica (Horas Solares Pico - HSP):</label>
+                        <select id="selectZonaSolar">
+                            <option value="4.2" selected>Ceja de Selva / Chachapoyas (4.2 HSP)</option>
+                            <option value="4.8">Costa Centro (4.8 HSP)</option>
+                            <option value="5.5">Sierra (5.5 HSP)</option>
+                            <option value="6.0">Costa Sur (6.0 HSP)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="selectPotenciaPanel">Potencia Comercial del Panel Solar (Wp):</label>
+                        <select id="selectPotenciaPanel">
+                            <option value="450">Panel Monocristalino 450 W</option>
+                            <option value="550" selected>Panel Monocristalino 550 W</option>
+                            <option value="600">Panel Monocristalino 600 W</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de Resultados Fotovoltaicos -->
+                <div class="solar-kpi-grid">
+                    <div class="solar-kpi">
+                        <div class="solar-kpi-title">Energía Diaria Requerida</div>
+                        <div class="solar-kpi-value" id="solarEnergiaDiaria">0.00 kWh/día</div>
+                        <div class="solar-kpi-sub">Incluye factor de pérdidas (PR = 80%)</div>
+                    </div>
+
+                    <div class="solar-kpi">
+                        <div class="solar-kpi-title">Potencia Pico del Sistema</div>
+                        <div class="solar-kpi-value" id="solarPotenciaKwp">0.00 kWp</div>
+                        <div class="solar-kpi-sub">Capacidad nominal del arreglo FV</div>
+                    </div>
+
+                    <div class="solar-kpi">
+                        <div class="solar-kpi-title">Cantidad de Paneles</div>
+                        <div class="solar-kpi-value" id="solarCantidadPaneles">0 paneles</div>
+                        <div class="solar-kpi-sub" id="solarDetallePaneles">Módulos de 550 W requeridos</div>
+                    </div>
+                </div>
+
+                <!-- Nota técnica explicativa -->
+                <div class="solar-note">
+                    <strong>Nota Técnica (Performance Ratio - PR = 0.80):</strong> En ingeniería fotovoltaica se aplica una eficiencia global del <strong>80%</strong> para compensar las pérdidas reales de operación respecto a condiciones estándar de laboratorio (STC), tales como el incremento de temperatura en las celdas solares, caída de tensión en cableado DC/AC, suciedad (soiling) y la eficiencia de conversión del inversor.
+                </div>
+            </section>
+
+            <!-- 3. VISUALIZACIÓN DE DISTRIBUCIÓN (BARRA CSS + GRÁFICO CHART.JS) -->
+            <section class="card">
+                <h2 class="card-title">Distribución Porcentual del Consumo (kWh)</h2>
+                <div class="visualizacion-grid">
+                    <!-- Sub-columna izquierda: Barra proporcional CSS y Leyenda -->
+                    <div>
+                        <p class="help-text" style="margin-bottom: 0.5rem;">Participación relativa de cada carga conectada:</p>
+                        <div class="progress-container" id="barraDistribucion">
+                            <!-- Segmentos generados con JavaScript -->
+                        </div>
+                        <div class="legend-container" id="leyendaDistribucion">
+                            <span class="help-text">Aún no hay datos para graficar.</span>
+                        </div>
+                    </div>
+
+                    <!-- Sub-columna derecha: Gráfico de Anillo interactivo (Chart.js) -->
+                    <div class="chart-wrapper">
+                        <canvas id="graficoConsumo"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. TABLA DINÁMICA DE EQUIPOS AGREGADOS -->
+            <section class="card">
+                <div class="table-header-actions">
+                    <h2 class="card-title">Inventario de Cargas Conectadas</h2>
+                    <button type="button" id="btnDescargarCsv" class="btn-tool btn-csv" style="flex: 0 0 auto;">
+                        📥 Descargar Reporte (CSV)
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Equipo</th>
+                                <th>Cant.</th>
+                                <th>Potencia (W)</th>
+                                <th>Horas/día</th>
+                                <th>Consumo/mes</th>
+                                <th>Costo/mes</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoTabla">
+                            <!-- Las filas se insertan dinámicamente aquí -->
+                            <tr>
+                                <td colspan="7" class="empty-state">No hay electrodomésticos registrados. ¡Agrega el primero!</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ==========================================================================
+         LÓGICA DE PROGRAMACIÓN EN JAVASCRIPT PURO (VANILLA JS)
+         ========================================================================== -->
+    <script>
+        /**
+         * 1. VARIABLES GLOBALES, CONSTANTES Y ESTADO DE LA APLICACIÓN
+         */
+        const STORAGE_KEY_EQUIPOS = 'calculadora_energia_equipos_v1';
+        const STORAGE_KEY_TARIFA = 'calculadora_energia_tarifa_v1';
+
+        // Arreglo principal donde se almacenan los objetos de cada electrodoméstico
+        let listaEquipos = [];
+
+        // Variable para almacenar la instancia del gráfico de Chart.js y poder actualizarlo
+        let instanciaGrafico = null;
+
+        // Factor de emisión promedio del Sistema Eléctrico Interconectado Nacional (SEIN - Perú)
+        const FACTOR_EMISION_CO2 = 0.45;
+
+        // Eficiencia global (Performance Ratio) del sistema fotovoltaico (80%)
+        const EFICIENCIA_SISTEMA_FV = 0.80;
+
+        // Paleta de colores corporativos/técnicos para diferenciar cada equipo
+        const COLORES_GRAFICO = [
+            '#0d9488', '#7c3aed', '#ec4899', '#f97316', 
+            '#6366f1', '#14b8a6', '#f43f5e', '#8b5cf6', '#eab308'
+        ];
+
+        /**
+         * 2. REFERENCIAS A LOS ELEMENTOS DEL DOM
+         */
+        const form = document.getElementById('formElectrodomestico');
+        const selectEquipo = document.getElementById('selectEquipo');
+        const inputPotencia = document.getElementById('inputPotencia');
+        const inputCantidad = document.getElementById('inputCantidad');
+        const inputHoras = document.getElementById('inputHoras');
+        const inputTarifa = document.getElementById('inputTarifa');
+        const mensajeError = document.getElementById('mensajeError');
+        const cuerpoTabla = document.getElementById('cuerpoTabla');
+
+        // Botones de funciones avanzadas
+        const btnCasaEjemplo = document.getElementById('btnCasaEjemplo');
+        const btnLimpiarTodo = document.getElementById('btnLimpiarTodo');
+        const btnDescargarCsv = document.getElementById('btnDescargarCsv');
+
+        // Referencias a elementos de resultados
+        const totalKwhEl = document.getElementById('totalKwh');
+        const totalSolesEl = document.getElementById('totalSoles');
+        const totalCo2El = document.getElementById('totalCo2');
+        const barraDistribucion = document.getElementById('barraDistribucion');
+        const leyendaDistribucion = document.getElementById('leyendaDistribucion');
+        const cuadroDiagnostico = document.getElementById('cuadroDiagnostico');
+        const diagTitulo = document.getElementById('diagTitulo');
+        const diagMensaje = document.getElementById('diagMensaje');
+        const canvasGrafico = document.getElementById('graficoConsumo');
+
+        // Referencias a elementos del Simulador Solar Fotovoltaico
+        const selectZonaSolar = document.getElementById('selectZonaSolar');
+        const selectPotenciaPanel = document.getElementById('selectPotenciaPanel');
+        const solarEnergiaDiariaEl = document.getElementById('solarEnergiaDiaria');
+        const solarPotenciaKwpEl = document.getElementById('solarPotenciaKwp');
+        const solarCantidadPanelesEl = document.getElementById('solarCantidadPaneles');
+        const solarDetallePanelesEl = document.getElementById('solarDetallePaneles');
+
+        /**
+         * 3. INICIALIZACIÓN AL CARGAR LA PÁGINA (PERSISTENCIA CON LOCALSTORAGE)
+         * Recupera los datos guardados previamente en el navegador si existen.
+         */
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarDesdeLocalStorage();
+            inicializarGrafico();
+            actualizarInterfaz();
+        });
+
+        /**
+         * Guarda el arreglo actual y la tarifa en el almacenamiento local del navegador.
+         * localStorage solo acepta texto (Strings), por eso usamos JSON.stringify().
+         */
+        function guardarEnLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_EQUIPOS, JSON.stringify(listaEquipos));
+                localStorage.setItem(STORAGE_KEY_TARIFA, inputTarifa.value);
+            } catch (error) {
+                console.error("Error al guardar en localStorage:", error);
+            }
+        }
+
+        /**
+         * Lee los datos guardados en localStorage y los convierte de nuevo a objetos JS
+         * usando JSON.parse().
+         */
+        function cargarDesdeLocalStorage() {
+            try {
+                const equiposGuardados = localStorage.getItem(STORAGE_KEY_EQUIPOS);
+                const tarifaGuardada = localStorage.getItem(STORAGE_KEY_TARIFA);
+
+                if (equiposGuardados) {
+                    listaEquipos = JSON.parse(equiposGuardados);
+                }
+                if (tarifaGuardada) {
+                    inputTarifa.value = tarifaGuardada;
+                }
+            } catch (error) {
+                console.error("Error al leer de localStorage:", error);
+                listaEquipos = [];
+            }
+        }
+
+        /**
+         * 4. EVENTOS DE FORMULARIO Y CONTROLES
+         */
+        // Autocompletar potencia al elegir electrodoméstico
+        selectEquipo.addEventListener('change', function() {
+            const opcionSeleccionada = selectEquipo.options[selectEquipo.selectedIndex];
+            const wattsSugeridos = opcionSeleccionada.getAttribute('data-watts');
+            
+            if (wattsSugeridos) {
+                inputPotencia.value = wattsSugeridos;
+            } else {
+                inputPotencia.value = '';
+                inputPotencia.focus();
+            }
+        });
+
+        // Recalcular y guardar tarifa al modificarla
+        inputTarifa.addEventListener('input', function() {
+            guardarEnLocalStorage();
+            actualizarInterfaz();
+        });
+
+        // Recalcular dimensionamiento solar cuando cambie la zona (HSP) o la potencia del panel
+        selectZonaSolar.addEventListener('change', actualizarInterfaz);
+        selectPotenciaPanel.addEventListener('change', actualizarInterfaz);
+
+        // Agregar nuevo equipo mediante el formulario
+        form.addEventListener('submit', function(evento) {
+            evento.preventDefault();
+            ocultarError();
+
+            const nombre = selectEquipo.value;
+            const potencia = parseFloat(inputPotencia.value);
+            const cantidad = parseInt(inputCantidad.value);
+            const horas = parseFloat(inputHoras.value);
+
+            // Validaciones
+            if (!nombre) {
+                mostrarError("Por favor, selecciona un electrodoméstico de la lista.");
+                return;
+            }
+            if (isNaN(potencia) || potencia <= 0) {
+                mostrarError("La potencia debe ser un número mayor a 0 Watts.");
+                return;
+            }
+            if (isNaN(cantidad) || cantidad < 1) {
+                mostrarError("La cantidad de equipos debe ser al menos 1.");
+                return;
+            }
+            if (isNaN(horas) || horas <= 0 || horas > 24) {
+                mostrarError("Las horas de uso diario deben ser mayores a 0 y máximo 24 horas.");
+                return;
+            }
+
+            // Fórmula física: kWh_mes = (Potencia_W * Cantidad * Horas_dia * 30) / 1000
+            const consumoMensualKwh = (potencia * cantidad * horas * 30) / 1000;
+
+            const nuevoEquipo = {
+                id: Date.now(),
+                nombre: nombre,
+                potencia: potencia,
+                cantidad: cantidad,
+                horas: horas,
+                kwhMes: consumoMensualKwh
+            };
+
+            listaEquipos.push(nuevoEquipo);
+            guardarEnLocalStorage();
+
+            form.reset();
+            inputCantidad.value = 1;
+            actualizarInterfaz();
+        });
+
+        /**
+         * 5. BOTÓN: CARGAR CASA EJEMPLO (PERÚ)
+         * Carga 5 equipos típicos de una vivienda urbana peruana para demostraciones rápidas.
+         */
+        btnCasaEjemplo.addEventListener('click', function() {
+            ocultarError();
+            const baseId = Date.now();
+
+            // Definimos los 5 equipos típicos con parámetros realistas
+            const equiposEjemplo = [
+                {
+                    id: baseId + 1,
+                    nombre: "Refrigeradora",
+                    potencia: 150,
+                    cantidad: 1,
+                    horas: 10, // Horas equivalentes de trabajo del compresor al día
+                    kwhMes: (150 * 1 * 10 * 30) / 1000 // 45.00 kWh
+                },
+                {
+                    id: baseId + 2,
+                    nombre: "Foco LED",
+                    potencia: 10,
+                    cantidad: 6,
+                    horas: 5,
+                    kwhMes: (10 * 6 * 5 * 30) / 1000 // 9.00 kWh
+                },
+                {
+                    id: baseId + 3,
+                    nombre: "Televisor",
+                    potencia: 120,
+                    cantidad: 1,
+                    horas: 4,
+                    kwhMes: (120 * 1 * 4 * 30) / 1000 // 14.40 kWh
+                },
+                {
+                    id: baseId + 4,
+                    nombre: "Laptop",
+                    potencia: 65,
+                    cantidad: 1,
+                    horas: 6,
+                    kwhMes: (65 * 1 * 6 * 30) / 1000 // 11.70 kWh
+                },
+                {
+                    id: baseId + 5,
+                    nombre: "Terma eléctrica",
+                    potencia: 1500,
+                    cantidad: 1,
+                    horas: 1.5,
+                    kwhMes: (1500 * 1 * 1.5 * 30) / 1000 // 67.50 kWh
+                }
+            ];
+
+            // Reemplazamos el arreglo actual con la casa ejemplo
+            listaEquipos = equiposEjemplo;
+            guardarEnLocalStorage();
+            actualizarInterfaz();
+        });
+
+        /**
+         * 6. BOTÓN: LIMPIAR TODO
+         * Vacía el arreglo de equipos y limpia el localStorage correspondiente.
+         */
+        btnLimpiarTodo.addEventListener('click', function() {
+            ocultarError();
+            if (listaEquipos.length === 0) return;
+
+            listaEquipos = [];
+            localStorage.removeItem(STORAGE_KEY_EQUIPOS);
+            actualizarInterfaz();
+        });
+
+        /**
+         * 7. BOTÓN: DESCARGAR REPORTE EN FORMATO CSV (COMPATIBLE CON EXCEL)
+         * Construye una cadena de texto separada por comas/punto y coma y fuerza su descarga.
+         */
+        btnDescargarCsv.addEventListener('click', function() {
+            ocultarError();
+            if (listaEquipos.length === 0) {
+                mostrarError("No hay equipos registrados para exportar. Agrega al menos un equipo o carga la Casa Ejemplo.");
+                return;
+            }
+
+            let tarifaActual = parseFloat(inputTarifa.value) || 0.75;
+            let totalKwh = 0;
+            let totalSoles = 0;
+
+            // Encabezados de la tabla CSV (usamos punto y coma ';' para máxima compatibilidad con Excel en español)
+            let filasCsv = [
+                "REPORTE DE AUDITORIA ENERGETICA RESIDENCIAL - INGENIERIA DE LA ENERGIA",
+                `Tarifa Aplicada (S/ por kWh);${tarifaActual.toFixed(2)}`,
+                "",
+                "Equipo;Cantidad;Potencia (W);Horas de Uso Diario (h);Consumo Mensual (kWh);Costo Mensual (S/)"
+            ];
+
+            // Agregamos cada equipo como una fila
+            listaEquipos.forEach(eq => {
+                const costoEq = eq.kwhMes * tarifaActual;
+                totalKwh += eq.kwhMes;
+                totalSoles += costoEq;
+
+                filasCsv.push(
+                    `${eq.nombre};${eq.cantidad};${eq.potencia};${eq.horas};${eq.kwhMes.toFixed(2)};${costoEq.toFixed(2)}`
+                );
+            });
+
+            const totalCo2 = totalKwh * FACTOR_EMISION_CO2;
+
+            // Agregamos el bloque de resumen final al archivo CSV
+            filasCsv.push("");
+            filasCsv.push(`CONSUMO TOTAL MENSUAL (kWh);;;;${totalKwh.toFixed(2)};`);
+            filasCsv.push(`PAGO ESTIMADO DEL RECIBO (S/);;;;;${totalSoles.toFixed(2)}`);
+            filasCsv.push(`EMISIONES ESTIMADAS CO2 (kg);;;;${totalCo2.toFixed(2)};`);
+
+            // Unimos todas las líneas con saltos de línea
+            const contenidoCsv = filasCsv.join("\n");
+
+            // Agregamos el BOM (\uFEFF) para que Excel reconozca tildes y caracteres UTF-8 correctamente
+            const blob = new Blob(["\uFEFF" + contenidoCsv], { type: 'text/csv;charset=utf-8;' });
+            
+            // Creamos un enlace invisible temporal para disparar la descarga
+            const urlDescarga = URL.createObjectURL(blob);
+            const enlace = document.createElement("a");
+            enlace.setAttribute("href", urlDescarga);
+            enlace.setAttribute("download", "Reporte_Consumo_Electrico_Residencial.csv");
+            document.body.appendChild(enlace);
+            enlace.click();
+            document.body.removeChild(enlace);
+            URL.revokeObjectURL(urlDescarga);
+        });
+
+        /**
+         * 8. ELIMINAR UN EQUIPO INDIVIDUAL
+         */
+        function eliminarEquipo(idEquipo) {
+            listaEquipos = listaEquipos.filter(equipo => equipo.id !== idEquipo);
+            guardarEnLocalStorage();
+            actualizarInterfaz();
+        }
+
+        /**
+         * 9. INICIALIZAR Y ACTUALIZAR GRÁFICO DE ANILLO (CHART.JS)
+         */
+        function inicializarGrafico() {
+            const ctx = canvasGrafico.getContext('2d');
+            instanciaGrafico = new Chart(ctx, {
+                type: 'doughnut', // Gráfico de anillo
+                data: {
+                    labels: ['Sin datos'],
+                    datasets: [{
+                        data: [1],
+                        backgroundColor: ['#e2e8f0'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%', // Grosor del anillo
+                    plugins: {
+                        legend: {
+                            display: false // Ocultamos la leyenda interna porque ya tenemos nuestra leyenda detallada
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (listaEquipos.length === 0) return ' Sin equipos registrados';
+                                    const valor = context.parsed || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const porcentaje = total > 0 ? ((valor / total) * 100).toFixed(1) : 0;
+                                    return ` ${context.label}: ${valor.toFixed(2)} kWh (${porcentaje}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * Actualiza los datos y colores del gráfico Chart.js cada vez que cambia el arreglo.
+         */
+        function actualizarGraficoChartJS() {
+            if (!instanciaGrafico) return;
+
+            if (listaEquipos.length === 0) {
+                instanciaGrafico.data.labels = ['Sin datos'];
+                instanciaGrafico.data.datasets[0].data = [1];
+                instanciaGrafico.data.datasets[0].backgroundColor = ['#e2e8f0'];
+            } else {
+                // Extraemos los nombres y consumos del arreglo de equipos
+                instanciaGrafico.data.labels = listaEquipos.map(eq => `${eq.nombre} (x${eq.cantidad})`);
+                instanciaGrafico.data.datasets[0].data = listaEquipos.map(eq => Number(eq.kwhMes.toFixed(2)));
+                instanciaGrafico.data.datasets[0].backgroundColor = listaEquipos.map((_, idx) => 
+                    COLORES_GRAFICO[idx % COLORES_GRAFICO.length]
+                );
+            }
+
+            // Redibujamos el gráfico con animación suave
+            instanciaGrafico.update();
+        }
+
+        /**
+         * 10. FUNCIÓN PRINCIPAL DE ACTUALIZACIÓN DE INTERFAZ
+         */
+        function actualizarInterfaz() {
+            let tarifaActual = parseFloat(inputTarifa.value);
+            if (isNaN(tarifaActual) || tarifaActual < 0) {
+                tarifaActual = 0.75;
+            }
+
+            let sumaTotalKwh = 0;
+            let sumaTotalSoles = 0;
+
+            cuerpoTabla.innerHTML = '';
+
+            if (listaEquipos.length === 0) {
+                cuerpoTabla.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="empty-state">No hay electrodomésticos registrados. ¡Agrega uno o usa "Cargar Casa Ejemplo"!</td>
+                    </tr>
+                `;
+            } else {
+                listaEquipos.forEach((equipo) => {
+                    const costoEquipoSoles = equipo.kwhMes * tarifaActual;
+                    sumaTotalKwh += equipo.kwhMes;
+                    sumaTotalSoles += costoEquipoSoles;
+
+                    const fila = document.createElement('tr');
+                    fila.innerHTML = `
+                        <td><strong>${equipo.nombre}</strong></td>
+                        <td>${equipo.cantidad}</td>
+                        <td>${equipo.potencia} W</td>
+                        <td>${equipo.horas} h</td>
+                        <td><strong>${equipo.kwhMes.toFixed(2)} kWh</strong></td>
+                        <td>S/ ${costoEquipoSoles.toFixed(2)}</td>
+                        <td>
+                            <button class="btn-delete" onclick="eliminarEquipo(${equipo.id})" title="Eliminar equipo">
+                                Eliminar
+                            </button>
+                        </td>
+                    `;
+                    cuerpoTabla.appendChild(fila);
+                });
+            }
+
+            const totalCo2 = sumaTotalKwh * FACTOR_EMISION_CO2;
+
+            // Actualizar tarjetas KPI
+            totalKwhEl.textContent = `${sumaTotalKwh.toFixed(2)} kWh`;
+            totalSolesEl.textContent = `S/ ${sumaTotalSoles.toFixed(2)}`;
+            totalCo2El.textContent = `${totalCo2.toFixed(2)} kg`;
+
+            // Actualizar componentes visuales
+            actualizarBarraPorcentajes(sumaTotalKwh);
+            actualizarGraficoChartJS();
+            actualizarDiagnostico(sumaTotalKwh);
+            actualizarDimensionamientoSolar(sumaTotalKwh);
+        }
+
+        /**
+         * 10.5 CÁLCULO DE DIMENSIONAMIENTO SOLAR FOTOVOLTAICO
+         * Calcula la energía diaria compensada por pérdidas, la potencia pico (kWp)
+         * y el número exacto de módulos fotovoltaicos necesarios.
+         */
+        function actualizarDimensionamientoSolar(totalKwhMes) {
+            // 1. Obtener parámetros seleccionados por el usuario
+            const hsp = parseFloat(selectZonaSolar.value) || 4.2;
+            const potenciaPanelW = parseFloat(selectPotenciaPanel.value) || 550;
+
+            // Si no hay consumo registrado, reiniciamos los indicadores solares a cero
+            if (totalKwhMes <= 0) {
+                solarEnergiaDiariaEl.textContent = "0.00 kWh/día";
+                solarPotenciaKwpEl.textContent = "0.00 kWp";
+                solarCantidadPanelesEl.textContent = "0 paneles";
+                solarDetallePanelesEl.textContent = `Módulos de ${potenciaPanelW} W requeridos`;
+                return;
+            }
+
+            // 2. Energía diaria real requerida compensando eficiencia global del 80% (0.80)
+            // Fórmula: Energia_diaria_real = (kWh_mes / 30) / 0.80
+            const energiaDiariaReal = (totalKwhMes / 30) / EFICIENCIA_SISTEMA_FV;
+
+            // 3. Potencia Pico del sistema fotovoltaico (kWp) según las Horas Solares Pico (HSP)
+            // Fórmula: Potencia_kWp = Energia_diaria_real / HSP
+            const potenciaPicoKwp = energiaDiariaReal / hsp;
+
+            // 4. Cantidad de paneles solares redondeando siempre hacia arriba (Math.ceil)
+            // Fórmula: Cantidad = Math.ceil((Potencia_kWp * 1000) / Potencia_Panel_W)
+            const cantidadPaneles = Math.ceil((potenciaPicoKwp * 1000) / potenciaPanelW);
+
+            // 5. Renderizar los resultados en las tarjetas solares
+            solarEnergiaDiariaEl.textContent = `${energiaDiariaReal.toFixed(2)} kWh/día`;
+            solarPotenciaKwpEl.textContent = `${potenciaPicoKwp.toFixed(2)} kWp`;
+            solarCantidadPanelesEl.textContent = `${cantidadPaneles} ${cantidadPaneles === 1 ? 'panel' : 'paneles'}`;
+            solarDetallePanelesEl.textContent = `Módulos de ${potenciaPanelW} W (${(cantidadPaneles * potenciaPanelW / 1000).toFixed(2)} kWp instalados)`;
+        }
+
+        /**
+         * 11. ACTUALIZAR BARRA VISUAL CSS Y LEYENDA
+         */
+        function actualizarBarraPorcentajes(totalKwh) {
+            barraDistribucion.innerHTML = '';
+            leyendaDistribucion.innerHTML = '';
+
+            if (listaEquipos.length === 0 || totalKwh === 0) {
+                leyendaDistribucion.innerHTML = '<span class="help-text">Aún no hay datos para graficar.</span>';
+                return;
+            }
+
+            listaEquipos.forEach((equipo, index) => {
+                const porcentaje = (equipo.kwhMes / totalKwh) * 100;
+                const color = COLORES_GRAFICO[index % COLORES_GRAFICO.length];
+
+                const segmento = document.createElement('div');
+                segmento.className = 'progress-segment';
+                segmento.style.width = `${porcentaje}%`;
+                segmento.style.backgroundColor = color;
+                segmento.title = `${equipo.nombre}: ${porcentaje.toFixed(1)}%`;
+                
+                if (porcentaje >= 8) {
+                    segmento.textContent = `${porcentaje.toFixed(0)}%`;
+                }
+                barraDistribucion.appendChild(segmento);
+
+                const itemLeyenda = document.createElement('div');
+                itemLeyenda.className = 'legend-item';
+                itemLeyenda.innerHTML = `
+                    <span class="legend-color" style="background-color: ${color};"></span>
+                    <span>${equipo.nombre} (<strong>${porcentaje.toFixed(1)}%</strong>)</span>
+                `;
+                leyendaDistribucion.appendChild(itemLeyenda);
+            });
+        }
+
+        /**
+         * 12. DIAGNÓSTICO ENERGÉTICO DINÁMICO (IF / ELSE IF)
+         */
+        function actualizarDiagnostico(totalKwh) {
+            cuadroDiagnostico.classList.remove('diag-verde', 'diag-amarillo', 'diag-rojo');
+
+            if (totalKwh === 0) {
+                cuadroDiagnostico.classList.add('diag-verde');
+                diagTitulo.textContent = "🟢 Nivel de Consumo: En espera de datos";
+                diagMensaje.textContent = "Agrega electrodomésticos en el panel izquierdo o presiona 'Cargar Casa Ejemplo' para iniciar el diagnóstico.";
+            } 
+            else if (totalKwh <= 140) {
+                cuadroDiagnostico.classList.add('diag-verde');
+                diagTitulo.textContent = "🟢 Consumo Eficiente y Sostenible (≤ 140 kWh/mes)";
+                diagMensaje.textContent = "¡Excelente gestión energética! Tu vivienda se mantiene dentro del rango de consumo eficiente (beneficiario potencial del subsidio FOSE en Perú). Mantén el uso de iluminación LED y desconecta cargas fantasma.";
+            } 
+            else if (totalKwh > 140 && totalKwh <= 350) {
+                cuadroDiagnostico.classList.add('diag-amarillo');
+                diagTitulo.textContent = "🟡 Consumo Moderado / Promedio (141 - 350 kWh/mes)";
+                diagMensaje.textContent = "Tu consumo está en el promedio urbano. Observa el gráfico de anillo: identifica los equipos con mayor porcentaje y evalúa reducir sus horas de uso diario o revisar el estado de los burletes de la refrigeradora.";
+            } 
+            else {
+                cuadroDiagnostico.classList.add('diag-rojo');
+                diagTitulo.textContent = "🔴 Consumo Elevado / Alerta de Sobrecosto (> 350 kWh/mes)";
+                diagMensaje.textContent = "¡Atención! Alta demanda energética. En viviendas, esto suele deberse a equipos de resistencia térmica (termas eléctricas, planchas, microondas) o refrigeradoras antiguas. Se recomienda programar el encendido de la terma con un timer y evitar planchar en horas punta (18:00 - 23:00 h).";
+            }
+        }
+
+        /**
+         * 13. MANEJO DE MENSAJES DE ERROR
+         */
+        function mostrarError(texto) {
+            mensajeError.textContent = `⚠️ ${texto}`;
+            mensajeError.style.display = 'block';
+        }
+
+        function ocultarError() {
+            mensajeError.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
